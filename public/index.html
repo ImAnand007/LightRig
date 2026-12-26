@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LightRig – 3D studio lighting simulator</title>
+<meta name="description" content="Place a key, fill, rim and backdrop light around a marble bust, meter the result in false color, and export a shot sheet. Runs in the browser.">
+<meta name="theme-color" content="#0a1017">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css">
+<link rel="preload" href="assets/bust/marble_bust_01_2k.gltf" as="fetch" crossorigin>
+<link rel="preload" href="assets/bust/marble_bust_01.bin" as="fetch" crossorigin>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script defer src="start.js"></script>
+</head>
+<body>
+<header>
+  <h1><a class="brand" href="./"><img src="assets/mark.svg" alt="" width="30" height="30">LightRig</a></h1>
+  <span class="setup" id="setup-name">Three Point</span>
+  <div class="actions">
+    <button class="icon" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="icon" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="icon" id="reset" title="Reset to the preset" aria-label="Reset to the preset" disabled><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10A8 8 0 1 1 4 14"/></svg></button>
+    <button class="primary" id="open-export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>Export</button>
+  </div>
+</header>
+<main>
+  <aside class="left" id="rig-panel" aria-label="Lights and presets">
+    <div class="panel-heading"><h2>Lights</h2><span id="active-lights"></span></div>
+    <div id="fixtures"></div>
+    <dl class="ratio"><dt>Key to fill</dt><dd id="ratio">–</dd></dl>
+    <h2>Presets</h2>
+    <div id="presets"></div>
+    <p class="hint work-hint">Drag a light to move it. Hold <kbd>Shift</kbd> to change its height. Drag the set to orbit.</p>
+  </aside>
+  <section class="stage" aria-label="Studio">
+    <canvas id="view" tabindex="0" aria-label="3D studio. Drag to orbit, drag a light to move it."></canvas>
+    <div class="viewfinder" aria-hidden="true"></div>
+    <div id="startup">
+      <p id="status" role="status">Loading the studio…</p>
+      <button id="retry" type="button" hidden>Reload studio</button>
+      <a id="open-local" href="http://localhost:3000/" hidden>Open LightRig on localhost</a>
+      <noscript>Enable JavaScript to open the studio.</noscript>
+    </div>
+    <div class="bar top" role="group" aria-label="Image mode" id="modes"></div>
+    <div id="subject-status" role="status" hidden>
+      Using a test sphere
+      <button type="button" id="retry-subject">Retry bust</button>
+    </div>
+    <button class="icon" id="focus-view" type="button" title="Expand viewport" aria-label="Expand viewport" aria-pressed="false" hidden>
+      <svg class="expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+      <svg class="collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg>
+    </button>
+    <div class="bar bottom">
+      <div role="group" aria-label="Camera" id="views">
+        <button data-view="studio">Studio</button><button data-view="front" title="Front view with equipment hidden">Front</button><button data-view="side">Side</button><button data-view="top">Top</button>
+      </div>
+      <button id="spin" aria-pressed="false" title="Turntable (S)">Spin</button>
+      <button id="gear" aria-pressed="true" title="Show equipment (G)">Gear</button>
+    </div>
+    <div id="legend" hidden></div>
+  </section>
+  <div id="panel-switch" role="group" aria-label="Studio panels" hidden>
+    <button type="button" aria-controls="rig-panel" aria-pressed="true">Lights &amp; presets</button>
+    <button type="button" aria-controls="inspector" aria-pressed="false">Settings</button>
+  </div>
+  <aside class="right" id="inspector" aria-label="Settings">
+    <div class="title"><h2 id="light-name">Key Light</h2><label class="switch"><input type="checkbox" id="enabled"><span></span><em>On</em></label></div>
+    <div id="light-controls"></div>
+    <h2>Scene</h2>
+    <div id="scene-controls"></div>
+    <p class="hint shortcut-hint"><kbd>1</kbd>–<kbd>4</kbd> light <kbd>V</kbd> on/off <kbd>M</kbd> mode <kbd>R</kbd> camera <kbd>S</kbd> spin <kbd>G</kbd> gear</p>
+  </aside>
+</main>
+<dialog id="export" aria-labelledby="export-title">
+  <div class="title"><h2 id="export-title">Export setup</h2><button class="icon" id="close-export" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="plot"></div>
+  <div class="choices">
+    <button data-export="sheet" disabled><b>Shot sheet</b>Frame, plan and settings in one printable page</button>
+    <button data-export="png" disabled><b>Frame</b>PNG of the current camera, without equipment</button>
+    <button data-export="json"><b>Setup file</b>JSON you can open here again</button>
+    <button data-export="copy"><b>Copy setup</b>Same JSON, to the clipboard</button>
+    <button data-export="import"><b>Open setup</b>Load a saved JSON file</button>
+  </div>
+  <p id="export-status" role="status"></p>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
