@@ -2,10 +2,24 @@
 
 A 3D studio lighting simulator. Place a key, fill, rim and backdrop light around a marble bust, read the exposure in false color, and export a shot sheet.
 
-    npm install
-    npm start        # http://localhost:3000 (set PORT to change it)
+Use it to compare portrait lighting setups, understand the effect of light placement and record a setup you want to repeat.
 
-Open this URL in your browser. Only this computer can reach it; set `HOST=0.0.0.0` to let other devices in, for example on a web host. To use another static server, serve the entire `public` folder, including `public/vendor`. Browser modules require HTTP, so opening `index.html` as a local file will show a link to the running app.
+## Run it
+
+Install Node.js and run these commands from the repository root.
+
+```sh
+npm ci
+npm start
+```
+
+Open [localhost:3000](http://localhost:3000/). Set `PORT` to use another port.
+
+Only this computer can reach it; set `HOST=0.0.0.0` to let other devices in, for example on a web host. To use another static server, serve the entire `public` folder, including `public/vendor`. Browser modules require HTTP, so opening `index.html` as a local file will show a link to the running app.
+
+## Light a shot
+
+Start from a preset, choose a camera angle and compare changes to one fixture at a time. Switch to false color to see where highlights and shadows fall.
 
 - Drag a lamp to move it, hold Shift to change its height, or use the sliders.
 - Six presets, undo and redo, and the setup is kept in this browser.
