@@ -244,7 +244,9 @@ focusView.addEventListener('click', () => {
 });
 
 const dialog = $('export');
+let importAttempt = 0;
 $('open-export').addEventListener('click', () => {
+  importAttempt++;
   $('plot').innerHTML = plotSVG(rig);
   $('export-status').textContent = '';
   dialog.showModal();
@@ -274,12 +276,16 @@ $('file').addEventListener('change', async () => {
   const [file] = $('file').files;
   $('file').value = '';
   if (!file) return;
+  const attempt = ++importAttempt;
+  const isCurrent = () => attempt === importAttempt && dialog.open;
   try {
-    const next = normalizeRig(JSON.parse(await file.text()));
+    const text = await file.text();
+    if (!isCurrent()) return;
+    const next = normalizeRig(JSON.parse(text));
     dialog.close();
     replace(next, 'Setup opened');
   } catch (error) {
-    toast(error instanceof SyntaxError ? 'This file is not valid JSON.' : error.message);
+    if (isCurrent()) toast(error instanceof SyntaxError ? 'This file is not valid JSON.' : error.message);
   }
 });
 
